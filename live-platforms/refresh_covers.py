@@ -425,8 +425,14 @@ def _validate_layout_pixels(
     bottom_mean, bottom_lit = _strip_stats(image, bottom)
     if right_mean < 25 or right_lit < 0.45:
         raise CoverRefreshError(f"{platform_name} wall does not reach the right edge.")
+    # The left scrim and dark artwork can push a full wall below both
+    # brightness thresholds. Confirm detail at the actual bottom of the
+    # poster area in two independent strips before accepting a dim cover.
     if bottom_mean < 20 or bottom_lit < 0.35:
-        raise CoverRefreshError(f"{platform_name} wall does not reach the bottom edge.")
+        for start, end in ((0.5, 0.75), (0.75, 1.0)):
+            edge = image.crop((int(width * start), height - 16, int(width * end), height))
+            if ImageStat.Stat(edge.convert("L")).stddev[0] < 4:
+                raise CoverRefreshError(f"{platform_name} wall does not reach the bottom edge.")
 
     geo = layout.geometry(SCALE)
     masks = layout.slot_masks(geo)

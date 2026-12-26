@@ -84,6 +84,17 @@ class ValidateCoversTests(unittest.TestCase):
                 validate_all(root)
             self.assertIn("right edge", str(caught.exception))
 
+    def test_accepts_dark_detailed_bottom_edge(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _write_covers(root)
+            with Image.open(root / "AMC.jpg") as source:
+                image = source.convert("RGB")
+            box = (0, int(HEIGHT * 0.82), WIDTH, HEIGHT)
+            image.paste(image.crop(box).point(lambda value: value * 0.35), box)
+            image.save(root / "AMC.jpg", format="JPEG", quality=92)
+            self.assertEqual(len(validate_all(root)), 5)
+
     def test_rejects_a_black_bottom_edge(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
